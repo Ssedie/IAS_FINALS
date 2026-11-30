@@ -2,7 +2,8 @@
 {% block title %}Log in{% endblock %}
 {% block content %}
 <div class="card login">
-  <h1>Admin log in</h1>
+  <div class="logo">PayWallet</div>
+  <h1>Welcome back, admin</h1>
   <form method="post">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">

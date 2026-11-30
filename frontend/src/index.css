@@ -407,30 +407,183 @@ a {
   color: #0b4d30;
 }
 
-/* ---------- auth + landing ---------- */
+/* ---------- auth (login + register) ---------- */
 .auth {
+  position: relative;
+  overflow: hidden;
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 24px 16px;
-  background: linear-gradient(180deg, var(--accent) 0, var(--accent) 220px, var(--bg) 220px);
+  padding: 32px 16px;
+  background: var(--accent);
+}
+
+/* big soft circles behind the card */
+.auth::before,
+.auth::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: auth-drift 16s ease-in-out infinite alternate;
+}
+
+.auth::before {
+  width: 540px;
+  height: 540px;
+  left: -170px;
+  top: -190px;
+  background: var(--accent-press);
+}
+
+.auth::after {
+  width: 440px;
+  height: 440px;
+  right: -140px;
+  bottom: -170px;
+  background: var(--ink);
+  animation-delay: -6s;
 }
 
 .auth-box {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 440px;
+  padding: 36px 30px 30px;
+  border-radius: 32px;
   background: var(--surface);
-  border-radius: var(--r-lg);
-  padding: 32px 26px;
-  box-shadow: var(--shadow);
   display: grid;
-  gap: 16px;
+  gap: 18px;
+  box-shadow: 0 1px 2px rgba(8, 20, 13, 0.06), 0 34px 70px -24px rgba(8, 20, 13, 0.5);
+  animation: rise 0.5s cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
+  /* not "both": a forwards-filled transform traps fixed-position popups inside the card */
+}
+
+.auth-box h1 {
+  font-size: 2rem;
+}
+
+.auth-box .btn-block {
+  min-height: 56px;
+  font-size: 1.05rem;
+  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+
+.auth-box .btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -10px rgba(20, 214, 110, 0.9);
 }
 
 .auth-footer {
   text-align: center;
   color: var(--muted);
   font-size: 0.9rem;
+  padding-top: 4px;
+}
+
+.auth-ad {
+  margin-top: 2px;
+}
+
+/* register: sectioned 2-column form, kept compact so it fits one screen */
+.auth-box:has(.form-section) {
+  max-width: 640px;
+  padding: 24px 28px 20px;
+  gap: 12px;
+}
+
+.auth-box:has(.form-section) h1 {
+  font-size: 1.6rem;
+}
+
+.auth-box:has(.form-section) .stack {
+  gap: 12px;
+}
+
+.form-section {
+  display: grid;
+  gap: 10px;
+}
+
+.form-section+.form-section {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.form-section-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px 12px;
+}
+
+@media (min-width: 560px) {
+  .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.form-section .field label {
+  margin-bottom: 4px;
+}
+
+.form-section .control input,
+.form-section .control select {
+  min-height: 44px;
+}
+
+.form-section .field-msg {
+  margin-top: 4px;
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+
+.auth-box:has(.form-section) .btn-block {
+  min-height: 48px;
+}
+
+/* shrink the whole card on shorter windows so it never needs to scroll */
+@media (max-height: 920px) {
+  .auth-box:has(.form-section) {
+    zoom: 0.92;
+  }
+}
+
+@media (max-height: 820px) {
+  .auth-box:has(.form-section) {
+    zoom: 0.82;
+  }
+}
+
+@media (max-height: 720px) {
+  .auth-box:has(.form-section) {
+    zoom: 0.72;
+  }
+}
+
+@media (max-width: 560px) {
+  .auth-box:has(.form-section) {
+    padding: 22px 18px 18px;
+    zoom: 1;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth {
+    padding: 16px 12px;
+    align-items: start;
+  }
+
+  .auth-box {
+    padding: 28px 20px 24px;
+    border-radius: 28px;
+  }
 }
 
 /* ---------- landing (light, photo-led) ---------- */
@@ -1470,6 +1623,12 @@ a {
   to {
     transform: none;
     opacity: 1;
+  }
+}
+
+@keyframes auth-drift {
+  to {
+    transform: translate(28px, 20px) scale(1.06);
   }
 }
 
