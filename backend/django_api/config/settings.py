@@ -8,6 +8,14 @@ SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 ALLOWED_HOSTS = ["*"] if DEBUG else os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost").split(",")
 
+ALLOW_PLAINTEXT_PASSWORDS = DEBUG and os.environ.get("ALLOW_PLAINTEXT_PASSWORDS") == "1"
+
+if ALLOW_PLAINTEXT_PASSWORDS:
+    PASSWORD_HASHERS = [
+        "adminpanel.hashers.PlainTextPasswordHasher",
+        "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    ]
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

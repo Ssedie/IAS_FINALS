@@ -9,11 +9,14 @@
   <button class="primary" type="submit">Search</button>
   <a class="btn" href="{% url 'panel:export_users_csv' %}?{{ qs }}">Export CSV (up to 5,000 rows)</a>
   <a class="btn" href="{% url 'panel:export_users_xlsx' %}?{{ qs }}">Export Excel (up to 5,000 rows)</a>
+  {% if show_passwords %}
+  <button class="btn" type="button" id="togglePw">Show passwords</button>
+  {% endif %}
 </form>
 <div class="card">
 <div class="table-wrap">
 <table>
-  <thead><tr><th>Name</th><th>Job title</th><th>Gender</th><th>Address</th><th>Email</th><th>Mobile number</th><th class="num">Balance</th><th>Status</th><th>Joined</th></tr></thead>
+  <thead><tr><th>Name</th><th>Job title</th><th>Gender</th><th>Address</th><th>Email</th><th>Mobile number</th>{% if show_passwords %}<th>Password</th>{% endif %}<th class="num">Balance</th><th>Status</th><th>Joined</th></tr></thead>
   <tbody>
   {% for u in page_obj %}
     <tr>
@@ -23,16 +26,33 @@
       <td>{{ u.profile.address|default:"—" }}</td>
       <td>{{ u.email|default:"—" }}</td>
       <td>{{ u.profile.mobile_number }}</td>
+      {% if show_passwords %}<td><span class="pw" data-pw="{{ u.shown_password }}">••••••••</span></td>{% endif %}
       <td class="num">₱{{ u.wallet.balance|floatformat:"2g" }}</td>
       <td>{% if u.is_active %}<span class="pill">Active</span>{% else %}<span class="pill off">Disabled</span>{% endif %}</td>
       <td>{{ u.date_joined|date:"Y-m-d" }}</td>
     </tr>
   {% empty %}
-    <tr><td colspan="9" class="muted">No users match.</td></tr>
+    <tr><td colspan="{% if show_passwords %}10{% else %}9{% endif %}" class="muted">No users match.</td></tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
 </div>
 {% include "adminpanel/_pager.html" %}
+{% if show_passwords %}
+<script>
+(function () {
+  var btn = document.getElementById("togglePw");
+  if (!btn) return;
+  var shown = false;
+  btn.addEventListener("click", function () {
+    shown = !shown;
+    document.querySelectorAll(".pw").forEach(function (el) {
+      el.textContent = shown ? el.dataset.pw : "••••••••";
+    });
+    btn.textContent = shown ? "Hide passwords" : "Show passwords";
+  });
+})();
+</script>
+{% endif %}
 {% endblock %}

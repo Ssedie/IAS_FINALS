@@ -6,6 +6,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
+from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
@@ -24,6 +25,9 @@ from .forms import TransactionFilterForm
 from .models import AuditLog
 
 panel_required = staff_member_required(login_url="panel:login")
+
+# TEMPORARY: testing only. When on, the user exports include a Password column.
+SHOW_PASSWORDS = getattr(settings, "ALLOW_PLAINTEXT_PASSWORDS", False)
 
 
 def query_without_page(request):
@@ -155,18 +159,34 @@ def filtered_users(request):
 def users(request):
     q, qs = filtered_users(request)
     page_obj = Paginator(qs, 15).get_page(request.GET.get("page"))
+    if SHOW_PASSWORDS:
+        for u in page_obj:
+            u.shown_password = _stored_password(u)
     return render(
         request,
         "adminpanel/users.html",
-        {"page_obj": page_obj, "q": q, "qs": query_without_page(request)},
+        {
+            "page_obj": page_obj,
+            "q": q,
+            "qs": query_without_page(request),
+            "show_passwords": SHOW_PASSWORDS,
+        },
     )
 
 
-USER_HEADERS = ["Full name", "Job title", "Gender", "Address", "Email", "Mobile number", "Status", "Joined"]
+BASE_USER_HEADERS = ["Full name", "Job title", "Gender", "Address", "Email", "Mobile number", "Status", "Joined"]
+USER_HEADERS = BASE_USER_HEADERS + (["Password"] if SHOW_PASSWORDS else [])
+
+
+def _stored_password(u):
+    # Readable only for accounts saved with the plaintext hasher.
+    # Older accounts still hold a hash until their next login or password change.
+    algorithm, _, secret = u.password.partition("$")
+    return secret if algorithm == "plaintext" else "(hashed)"
 
 
 def _user_row(u):
-    return [
+    row = [
         u.get_full_name() or u.username,
         u.profile.get_job_title_display(),
         u.profile.get_gender_display(),
@@ -176,6 +196,9 @@ def _user_row(u):
         "Active" if u.is_active else "Disabled",
         timezone.localtime(u.date_joined).strftime("%Y-%m-%d"),
     ]
+    if SHOW_PASSWORDS:
+        row.append(_stored_password(u))
+    return row
 
 
 @panel_required
@@ -215,7 +238,7 @@ def export_users_xlsx(request):
     for u in qs.iterator(chunk_size=500):
         ws.append([_xlsx_safe(v) for v in _user_row(u)])
 
-    widths = [24, 18, 14, 30, 28, 16, 10, 12]
+    widths = [24, 18, 14, 30, 28, 16, 10, 12] + ([22] if SHOW_PASSWORDS else [])
     for i, width in enumerate(widths, start=1):
         ws.column_dimensions[get_column_letter(i)].width = width
 
@@ -311,7 +334,6 @@ def export_transactions(request):
     response = StreamingHttpResponse(stream(), content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="transactions-{stamp}.csv"'
     return response
-
 
 
 XLSX_HEADERS = ["Reference", "Type", "Sender", "Receiver", "Biller", "Amount", "Fee", "Note", "Date (Manila)"]
