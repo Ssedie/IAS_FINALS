@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
-import { PHISHING_DEMO_AD } from '../data/ads';
-import './InterstitialAd.css';
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { PHISHING_DEMO_AD } from "../data/ads";
+import "./InterstitialAd.css";
 
 // When an interstitial last opened (ms since epoch). Lives in memory, resets on a full page reload.
 const history = { lastShownAt: 0 };
@@ -16,7 +17,11 @@ function canShow(minGapMs) {
  *  minGapMs   skip showing if another interstitial opened less than this long ago (0 = always show)
  * Clicking anywhere on the ad opens its link in a new tab. The popup stays until it is closed.
  */
-export default function InterstitialAd({ ad = PHISHING_DEMO_AD, countdown = 5, minGapMs = 0 }) {
+export default function InterstitialAd({
+  ad = PHISHING_DEMO_AD,
+  countdown = 5,
+  minGapMs = 0,
+}) {
   const [open, setOpen] = useState(() => canShow(minGapMs));
   const [left, setLeft] = useState(countdown);
   const counting = open && left > 0;
@@ -35,7 +40,7 @@ export default function InterstitialAd({ ad = PHISHING_DEMO_AD, countdown = 5, m
   useEffect(() => {
     if (!open) return undefined;
     const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previous;
     };
@@ -45,27 +50,33 @@ export default function InterstitialAd({ ad = PHISHING_DEMO_AD, countdown = 5, m
   useEffect(() => {
     if (!open || left > 0) return undefined;
     const onKey = (event) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === "Escape") setOpen(false);
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [open, left]);
 
   if (!open) return null;
 
-  const Link = ad.url ? 'a' : 'div';
+  const Link = ad.url ? "a" : "div";
   const linkProps = ad.url
     ? {
         href: ad.url,
-        target: '_blank',
-        rel: 'noopener noreferrer sponsored',
-        'aria-label': `${ad.headline}. ${ad.cta} (opens in a new tab)`,
+        target: "_blank",
+        rel: "noopener noreferrer sponsored",
+        "aria-label": `${ad.headline}. ${ad.cta} (opens in a new tab)`,
       }
     : {};
 
-  return (
-    <div className="interstitial" role="dialog" aria-modal="true" aria-label="Advertisement">
-      <div className="interstitial-panel" style={{ '--ad-bg': ad.color }}>
+  // Render on <body> so the popup always covers the whole screen, never just the card it was placed in.
+  return createPortal(
+    <div
+      className="interstitial"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Advertisement"
+    >
+      <div className="interstitial-panel" style={{ "--ad-bg": ad.color }}>
         <Link className="interstitial-link" {...linkProps}>
           <p className="interstitial-meta">
             <span className="interstitial-tag">Ad</span>
@@ -78,10 +89,16 @@ export default function InterstitialAd({ ad = PHISHING_DEMO_AD, countdown = 5, m
           <p className="interstitial-text">{ad.text}</p>
           <span className="interstitial-cta">{ad.cta}</span>
         </Link>
-        <button type="button" className="interstitial-close" disabled={left > 0} onClick={() => setOpen(false)}>
-          {left > 0 ? `Close in ${left}s` : 'Close ×'}
+        <button
+          type="button"
+          className="interstitial-close"
+          disabled={left > 0}
+          onClick={() => setOpen(false)}
+        >
+          {left > 0 ? `Close in ${left}s` : "Close ×"}
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
